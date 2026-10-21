@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import EquitasLogo from "@/components/EquitasLogo";
-import { Copy, Check, Send, ExternalLink, ArrowRight, CheckCircle2 } from "lucide-react";
+import { Copy, Check, Send, ExternalLink, ArrowRight, CheckCircle2, AlertTriangle, X } from "lucide-react";
 import { generateEquitasUpiId, formatINR } from "@/lib/upi";
 import { encodePaymentPayload } from "@/lib/payload";
 
@@ -13,6 +13,15 @@ export default function GeneratorPage() {
   const [manualUpiId, setManualUpiId] = useState("");
   const [amount, setAmount] = useState("");
   const [error, setError] = useState<string | null>(null);
+
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [pendingResult, setPendingResult] = useState<{
+    paymentUrl: string;
+    customerName: string;
+    loanAccountNumber: string | null;
+    upiId: string;
+    amount: number | null;
+  } | null>(null);
 
   const [generatedResult, setGeneratedResult] = useState<{
     paymentUrl: string;
@@ -100,13 +109,28 @@ export default function GeneratorPage() {
         : "");
     const paymentUrl = `${origin.replace(/\/+$/, "")}/pay/${token}`;
 
-    setGeneratedResult({
+    setPendingResult({
       paymentUrl,
       customerName: trimmedCustomer,
       loanAccountNumber: finalLoanAccount,
       upiId: finalUpiId,
       amount: parsedAmount,
     });
+    setGeneratedResult(null);
+    setShowConfirmModal(true);
+  };
+
+  const handleConfirm = () => {
+    if (pendingResult) {
+      setGeneratedResult(pendingResult);
+      setPendingResult(null);
+    }
+    setShowConfirmModal(false);
+  };
+
+  const handleCancelModal = () => {
+    setShowConfirmModal(false);
+    setPendingResult(null);
   };
 
   const handleCopy = () => {
@@ -178,11 +202,10 @@ export default function GeneratorPage() {
                   Loan Number (Flex No) {!isManualUpi ? <span className="text-red-500">*</span> : <span className="text-[11px] text-slate-400 font-normal lowercase">(optional)</span>}
                 </label>
                 <span
-                  className={`text-[11px] font-semibold ${
-                    loanAccountNumber.length === 12
-                      ? "text-emerald-600"
-                      : "text-slate-400"
-                  }`}
+                  className={`text-[11px] font-semibold ${loanAccountNumber.length === 12
+                    ? "text-emerald-600"
+                    : "text-slate-400"
+                    }`}
                 >
                   {loanAccountNumber.length}/12 digits
                 </span>
@@ -202,11 +225,10 @@ export default function GeneratorPage() {
                   }
                 }}
                 onWheel={(e) => (e.target as HTMLElement).blur()}
-                className={`w-full px-3 py-2 rounded-lg border text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 ${
-                  loanAccountNumber.length > 0 && loanAccountNumber.length !== 12
-                    ? "border-amber-300 focus:ring-amber-500"
-                    : "border-slate-300 focus:ring-[#003874]"
-                }`}
+                className={`w-full px-3 py-2 rounded-lg border text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 ${loanAccountNumber.length > 0 && loanAccountNumber.length !== 12
+                  ? "border-amber-300 focus:ring-amber-500"
+                  : "border-slate-300 focus:ring-[#003874]"
+                  }`}
               />
 
               {/* UPI ID Selection / Preview Area */}
@@ -218,7 +240,7 @@ export default function GeneratorPage() {
                       {autoUpiId}
                     </span>
                   </div>
-                  
+
                 </div>
               ) : null}
             </div>
@@ -244,7 +266,7 @@ export default function GeneratorPage() {
                 <input
                   type="text"
                   required
-               
+
                   value={manualUpiId}
                   onChange={(e) => setManualUpiId(e.target.value.trim().toLowerCase())}
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#003874]"
@@ -378,6 +400,97 @@ export default function GeneratorPage() {
           )}
         </div>
       </main>
+
+      {/* Office Staff Verification Dialog */}
+      {showConfirmModal && pendingResult && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200"
+          onClick={handleCancelModal}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-5 sm:p-6 border border-slate-200 relative animate-in zoom-in-95 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Close Button */}
+            <button
+              type="button"
+              onClick={handleCancelModal}
+              className="absolute top-4 right-4 p-1 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+              aria-label="Close"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            {/* Header with Warning / Verification Icon */}
+            <div className="flex items-start gap-3.5 mb-4">
+              <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center shrink-0 text-amber-600">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div className="pr-6">
+                <h3 className="text-base font-bold text-slate-900 leading-snug">
+                  Verification Required
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Confirm before generating and sending link
+                </p>
+              </div>
+            </div>
+
+            {/* Exact Required Warning Message */}
+            <div className="bg-amber-50 border border-amber-200/90 rounded-xl p-3.5 mb-4">
+              <p className="text-sm font-semibold text-amber-900 leading-relaxed">
+                Always test this link on your phone first! Verify that the UPI app displays the correct customer name before sending the link to your customer.
+              </p>
+            </div>
+
+            {/* Quick Details Review */}
+            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs text-slate-700 space-y-1.5 mb-5">
+              <div className="flex justify-between items-center">
+                <span className="text-slate-500 font-medium">Customer:</span>
+                <span className="font-semibold text-slate-900">{pendingResult.customerName}</span>
+              </div>
+              {pendingResult.loanAccountNumber && (
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500 font-medium">Loan A/c:</span>
+                  <span className="font-mono font-semibold text-slate-900">{pendingResult.loanAccountNumber}</span>
+                </div>
+              )}
+              <div className="flex justify-between items-center">
+                <span className="text-slate-500 font-medium">UPI ID:</span>
+                <span className="font-mono font-bold text-[#003874]">{pendingResult.upiId}</span>
+              </div>
+              {pendingResult.amount && (
+                <div className="flex justify-between items-center">
+                  <span className="text-slate-500 font-medium">Amount:</span>
+                  <span className="font-bold text-slate-900">{formatINR(pendingResult.amount)}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleCancelModal}
+                className="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirm}
+                autoFocus
+                className="px-5 py-2 rounded-lg bg-[#003874] hover:bg-[#002855] text-white text-xs font-bold shadow-sm transition-colors flex items-center gap-1.5"
+              >
+                <Check className="w-4 h-4" />
+                Ok
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Footer */}
       <footer className="py-2.5 text-center text-xs text-slate-400">

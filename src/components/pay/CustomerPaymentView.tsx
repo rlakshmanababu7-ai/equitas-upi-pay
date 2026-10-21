@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import EquitasLogo from "@/components/EquitasLogo";
-import { Copy, Check, Smartphone, QrCode, AlertCircle, X } from "lucide-react";
+import { Copy, Check, Smartphone, QrCode, AlertCircle, ShieldCheck, X } from "lucide-react";
 import { formatINR, generateEquitasUpiLinks, buildEquitasUpiQuery } from "@/lib/upi";
 import { decodePaymentPayload, DecodedPaymentData } from "@/lib/payload";
 import { GooglePayLogo, PhonePeLogo, PaytmLogo, UpiGenericLogo } from "./BrandLogos";
@@ -19,6 +19,27 @@ export default function CustomerPaymentView({ token }: { token: string }) {
   const [copied, setCopied] = useState(false);
   const [showQrModal, setShowQrModal] = useState(false);
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
+
+  // Customer UPI verification dialog before redirecting
+  const [showVerifyModal, setShowVerifyModal] = useState(false);
+  const [selectedUpiUrl, setSelectedUpiUrl] = useState<string | null>(null);
+
+  const handleUpiClick = (url: string) => {
+    setSelectedUpiUrl(url);
+    setShowVerifyModal(true);
+  };
+
+  const handleConfirmPayment = () => {
+    if (selectedUpiUrl) {
+      window.location.href = selectedUpiUrl;
+    }
+    setShowVerifyModal(false);
+  };
+
+  const handleCancelVerify = () => {
+    setShowVerifyModal(false);
+    setSelectedUpiUrl(null);
+  };
 
   useEffect(() => {
     if (!token) {
@@ -274,40 +295,43 @@ export default function CustomerPaymentView({ token }: { token: string }) {
 
           <div className="grid grid-cols-2 gap-2">
             {/* Google Pay */}
-            <a
-              href={upiLinks.googlePay}
+            <button
+              type="button"
+              onClick={() => handleUpiClick(upiLinks.googlePay)}
               className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 shadow-xs transition-transform active:scale-95"
             >
               <GooglePayLogo className="w-7 h-7 shrink-0" />
               <span className="text-xs font-bold text-slate-800">Google Pay</span>
-            </a>
+            </button>
 
             {/* PhonePe */}
-            <a
-              href={upiLinks.phonePe}
+            <button
+              type="button"
+              onClick={() => handleUpiClick(upiLinks.phonePe)}
               className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg bg-white border border-purple-200 hover:bg-purple-50/50 shadow-xs transition-transform active:scale-95"
             >
               <PhonePeLogo className="w-7 h-7 shrink-0" />
               <span className="text-xs font-bold text-purple-900">PhonePe</span>
-            </a>
+            </button>
 
             {/* Paytm */}
-            
+
 
             {/* Any UPI App */}
-           
+
           </div>
         </div>
 
         {/* Get QR Code Button (prevents page from scrolling) */}
         <div>
-           <a
-              href={upiLinks.universal}
-              className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg bg-[#003874] hover:bg-[#002855] text-white shadow-xs transition-transform active:scale-100"
-            >
-              <UpiGenericLogo className="h-4 w-auto shrink-0" />
-              <span className="text-xs font-bold">Any UPI App</span>
-            </a>
+          <button
+            type="button"
+            onClick={() => handleUpiClick(upiLinks.universal)}
+            className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg bg-[#003874] hover:bg-[#002855] text-white shadow-xs transition-transform active:scale-95"
+          >
+            <UpiGenericLogo className="h-4 w-auto shrink-0" />
+            <span className="text-xs font-bold">Any UPI App</span>
+          </button>
           <button
             type="button"
             onClick={() => setShowQrModal(true)}
@@ -367,6 +391,67 @@ export default function CustomerPaymentView({ token }: { token: string }) {
             >
               Close
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Customer Verification Dialog before UPI Redirection */}
+      {showVerifyModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in"
+          onClick={handleCancelVerify}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-xl max-w-xs sm:max-w-sm w-full p-5 border border-slate-200 relative animate-in zoom-in-95 text-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={handleCancelVerify}
+              className="absolute top-3 right-3 p-1 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+              aria-label="Close"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center mx-auto mb-3 text-[#003874]">
+              <ShieldCheck className="w-6 h-6" />
+            </div>
+
+            <h3 className="text-base font-bold text-slate-900 mb-1.5">
+              Payment Confirmation
+            </h3>
+
+            {/* Confirmation Message */}
+            <div className="bg-blue-50/70 border border-blue-100 rounded-xl p-3 mb-3 text-center">
+              <p className="text-sm font-semibold text-slate-700 leading-relaxed">
+                Please confirm your name before do the payment in your UPI app.
+              </p>
+            </div>
+
+
+
+            {/* Actions */}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleCancelVerify}
+                className="flex-1 py-2 px-3 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmPayment}
+                autoFocus
+                className="flex-1 py-2 px-3 rounded-lg bg-[#003874] hover:bg-[#002855] text-white text-xs font-bold shadow-sm transition-colors flex items-center justify-center gap-1.5"
+              >
+                <Check className="w-4 h-4" />
+                Ok
+              </button>
+            </div>
           </div>
         </div>
       )}

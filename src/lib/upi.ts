@@ -34,7 +34,7 @@ export function buildEquitasUpiQuery(details: EquitasPaymentDetails): string {
     ? details.loanAccountNumber.trim()
     : `EQ${Date.now()}`;
   const tn = details.loanAccountNumber && details.loanAccountNumber.trim()
-    ? `Loan ${details.loanAccountNumber.trim()}`
+    ? `Equitas Loan Payment - ${details.loanAccountNumber.trim()}`
     : "Equitas Loan Payment";
 
   const params = new URLSearchParams({
@@ -49,7 +49,8 @@ export function buildEquitasUpiQuery(details: EquitasPaymentDetails): string {
     params.set("am", details.amount.toFixed(2));
   }
 
-  return params.toString();
+  // Replace + with %20 so UPI apps display clean spaces instead of plus symbols
+  return params.toString().replace(/\+/g, "%20");
 }
 
 /**
