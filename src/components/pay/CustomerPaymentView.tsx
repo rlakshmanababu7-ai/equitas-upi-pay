@@ -188,7 +188,7 @@ export default function CustomerPaymentView({ token }: { token: string }) {
     );
   }
 
-  // 3. Expired Screen (1 day TTL)
+  // 3. Expired Screen (7 day TTL)
   if (data.expired) {
     return (
       <div className="h-screen w-screen bg-slate-50 flex items-center justify-center p-4">
@@ -199,7 +199,7 @@ export default function CustomerPaymentView({ token }: { token: string }) {
           </div>
           <h2 className="text-sm font-bold text-slate-800">Payment Link Expired</h2>
           <p className="text-xs text-slate-500">
-            This loan payment link has expired (1 day validity). Please contact Equitas for a new link.
+            This loan payment link has expired (7 day validity). Please contact Equitas staff who send this link to you for a new link.
           </p>
         </div>
       </div>

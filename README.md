@@ -8,7 +8,7 @@ A lightweight, high-performance web application for generating Equitas loan UPI 
 
 - **Database**: **NONE**. No database, no Prisma DB, no SQLite, no PostgreSQL.
 - **Backend Latency**: Zero. The entire payment data (`customerName`, `loanAccountNumber`, `amount`, `createdAt`) is encoded directly into a URL-safe, tamper-resistant token.
-- **Expiry**: 1 day validity (calculated directly from the token timestamp).
+- **Expiry**: 7 days validity (calculated directly from the token timestamp).
 
 ---
 

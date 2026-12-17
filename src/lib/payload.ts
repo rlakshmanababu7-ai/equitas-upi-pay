@@ -90,8 +90,8 @@ export function decodePaymentPayload(token: string): DecodedPaymentData | null {
     const amount = data.a ? Number(data.a) : null;
     const createdAt = data.t ? Number(data.t) : Date.now();
 
-    // 1 day expiry (24 hours = 86,400,000 ms)
-    const isExpired = Date.now() - createdAt > 24 * 60 * 60 * 1000;
+    // 7 day expiry 
+    const isExpired = Date.now() - createdAt > 7 * 24 * 60 * 60 * 1000;
 
     return {
       customerName,
